@@ -543,21 +543,6 @@ static inline void *kmalloc_array(size_t n, size_t size, gfp_t flags)
 	return __kmalloc(n * size, flags);
 }
 
-static inline char *kmemdup_nul(const void *src, size_t len, gfp_t gfp)
-{
-	char *copy;
-
-	if (len == SIZE_MAX)
-		return NULL;
-
-	copy = kmalloc(len + 1, gfp);
-	if (copy) {
-		memcpy(copy, src, len);
-		copy[len] = '\0';
-	}
-	return copy;
-}
-
 /**
  * kcalloc - allocate memory for an array. The memory is set to zero.
  * @n: number of elements.

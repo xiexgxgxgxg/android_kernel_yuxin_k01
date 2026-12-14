@@ -91,7 +91,7 @@ char *kmemdup_nul(const char *s, size_t len, gfp_t gfp)
 {
 	char *buf;
 
-	if (!s)
+	if (!s || len == SIZE_MAX)
 		return NULL;
 
 	buf = kmalloc_track_caller(len + 1, gfp);
