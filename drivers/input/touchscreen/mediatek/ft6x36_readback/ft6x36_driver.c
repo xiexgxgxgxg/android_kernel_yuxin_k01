@@ -98,7 +98,23 @@ static int ft_probe(struct i2c_client *client, const struct i2c_device_id *id)
   return -ENOMEM;
  d->bus.client = client;
  node = client->dev.of_node;
- if (node && (of_find_property(node, "touchscreen-size-x", NULL) ||
+ /* Some K01 bootloaders pass the stock boot FDT to recovery. The
+  * running stock driver binds the panel as i2c_lcd_bias on bus 1.
+  * Never touch an actual bias IC (normally address 0x3e). */
+ if (node && of_device_is_compatible(node, "mediatek,i2c_lcd_bias")) {
+  if (client->adapter->nr != 1 || client->addr != 0x38 ||
+      !of_machine_is_compatible("mediatek,MT6735M") ||
+      !TPD_RES_X || !TPD_RES_Y) {
+   ret = -ENODEV;
+   goto free_dev;
+  }
+  d->raw_x = 240;
+  d->raw_y = 320;
+  d->back_pos[0] = 120;
+  d->back_pos[1] = 400;
+  d->has_back_key = true;
+  dev_info(&client->dev, "using K01 stock touch binding\n");
+ } else if (node && (of_find_property(node, "touchscreen-size-x", NULL) ||
               of_find_property(node, "touchscreen-size-y", NULL))) {
   ret = of_property_read_u32(node, "touchscreen-size-x", &d->raw_x);
   if (!ret)
@@ -227,7 +243,11 @@ static const struct i2c_device_id ft_ids[] = {
 };
 MODULE_DEVICE_TABLE(i2c, ft_ids);
 static const struct of_device_id ft_match[] = {
- { .compatible = "reconstructed,ft6x36-readback" }, { }
+ { .compatible = "reconstructed,ft6x36-readback" },
+#ifdef CONFIG_MTK_YUXIN_SPI_COMPOSITION
+ { .compatible = "mediatek,i2c_lcd_bias" },
+#endif
+ { }
 };
 MODULE_DEVICE_TABLE(of, ft_match);
 static struct i2c_driver ft_driver = {
