@@ -555,21 +555,6 @@ fail:
 	return -1;
 }
 
-#define MTP_QUEUE_DBG(fmt, args...)		\
-	pr_warn("MTP_QUEUE_DBG, <%s(), %d> " fmt, __func__, __LINE__, ## args)
-#define MTP_QUEUE_DBG_STR_SZ 128
-void mtp_dbg_dump(void)
-{
-	static char string[MTP_QUEUE_DBG_STR_SZ];
-
-	sprintf(string, "NOT MtpServer, task info<%d,%s>\n", current->pid, current->comm);
-	MTP_QUEUE_DBG("%s\n", string);
-
-#ifdef CONFIG_MEDIATEK_SOLUTION
-	aee_kernel_warning_api(__FILE__, __LINE__, DB_OPT_DEFAULT|DB_OPT_NATIVE_BACKTRACE, string, string);
-#endif
-}
-
 static ssize_t mtp_read(struct file *fp, char __user *buf,
 	size_t count, loff_t *pos)
 {
@@ -580,24 +565,8 @@ static ssize_t mtp_read(struct file *fp, char __user *buf,
 	unsigned xfer;
 	int ret = 0;
 
-	{
-		static DEFINE_RATELIMIT_STATE(ratelimit, 1 * HZ, 5);
-		static int skip_cnt;
-
-		if (!strstr(current->comm, "MtpServer")) {
-			MTP_QUEUE_DBG("NOT MtpServer.........\n");
-			mtp_dbg_dump();
-
-			/* return directly for malfunction usage */
-			return count;
-		}
-
-		if (__ratelimit(&ratelimit)) {
-			MTP_QUEUE_DBG("MtpServer........., skip_cnt:%d\n", skip_cnt);
-			skip_cnt = 0;
-		} else
-			skip_cnt++;
-	}
+	/* TWRP runs its MTP server as "recovery". A successful read must
+	 * deliver actual bytes to any process holding the exclusive fd. */
 
 	DBG(cdev, "mtp_read(%zu)\n", count);
 
