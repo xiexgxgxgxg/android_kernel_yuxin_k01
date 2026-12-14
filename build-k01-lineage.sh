@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Build Android 11 without the optional KernelSU integration.
+set -euo pipefail
+cd "$(dirname "$(realpath "$0")")"
+out=$(realpath -m "${1:-out-lineage}")
+export ARCH=arm64 SUBARCH=arm64 HOSTCFLAGS=-fcommon
+export CROSS_COMPILE=${CROSS_COMPILE:-aarch64-linux-android-}
+test -f drivers/kernelsu/Kconfig || git submodule update --init KernelSU
+make O="$out" yuxin_defconfig
+scripts/config --file "$out/.config" -d KSU -d KSU_MANUAL_HOOK \
+  -e NAMESPACES -e PID_NS -e NET_NS -e UTS_NS -e IPC_NS \
+  -e MEMCG -e MEMCG_SWAP -d PAGE_OWNER -e BPF_SYSCALL \
+  -e SECCOMP -e SECCOMP_FILTER -e POSIX_MQUEUE -e SYSVIPC
+make O="$out" olddefconfig
+for item in NAMESPACES PID_NS NET_NS MEMCG SECCOMP_FILTER TOUCHSCREEN_FT6X36_READBACK MTK_YUXIN_SPI_COMPOSITION; do
+  grep -Fx "CONFIG_$item=y" "$out/.config"
+done
+make O="$out" -j"${JOBS:-$(nproc)}"
+sha256sum "$out/arch/arm64/boot/Image.gz-dtb"
