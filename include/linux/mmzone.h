@@ -1110,7 +1110,6 @@ struct mem_section {
 	 * section. (see memcontrol.h/page_cgroup.h about this.)
 	 */
 	struct page_cgroup *page_cgroup;
-	unsigned long pad;
 #endif
 #ifdef CONFIG_PAGE_EXTENSION
 	/*
@@ -1118,6 +1117,9 @@ struct mem_section {
 	 * section. (see page_ext.h about this.)
 	 */
 	struct page_ext *page_ext;
+#endif
+#if defined(CONFIG_MEMCG) != defined(CONFIG_PAGE_EXTENSION)
+	/* Only a single extra pointer needs padding to four words. */
 	unsigned long pad;
 #endif
 	/*
