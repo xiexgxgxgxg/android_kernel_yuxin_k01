@@ -646,14 +646,15 @@ static void glLoadNvram(IN P_GLUE_INFO_T prGlueInfo, OUT P_REG_INFO_T prRegInfo)
 		/* load feature flags */
 		kalCfgDataRead16(prGlueInfo, OFFSET_OF(WIFI_CFG_PARAM_STRUCT, ucTxPwrValid), (PUINT_16) aucTmp);
 		prRegInfo->ucTxPwrValid = aucTmp[0];
-		prRegInfo->ucSupport5GBand = aucTmp[1];
+		/* Keep the K01 station on the validated 2.4 GHz radio path. */
+		prRegInfo->ucSupport5GBand = 0;
 
 		kalCfgDataRead16(prGlueInfo, OFFSET_OF(WIFI_CFG_PARAM_STRUCT, uc2G4BwFixed20M), (PUINT_16) aucTmp);
 		prRegInfo->uc2G4BwFixed20M = aucTmp[0];
 		prRegInfo->uc5GBwFixed20M = aucTmp[1];
 
 		kalCfgDataRead16(prGlueInfo, OFFSET_OF(WIFI_CFG_PARAM_STRUCT, ucEnable5GBand), (PUINT_16) aucTmp);
-		prRegInfo->ucEnable5GBand = aucTmp[0];
+		prRegInfo->ucEnable5GBand = 0;
 
 		/* load EFUSE overriding part */
 		for (i = 0; i < sizeof(prRegInfo->aucEFUSE); i += sizeof(UINT_16)) {
