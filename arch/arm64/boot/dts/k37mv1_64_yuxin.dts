@@ -803,5 +803,10 @@
 		mediatek,back-key-coordinate = <120 400>;
 	};
 };
+/* Vendor is part of system on K01. Do not wait for a separate eMMC partition. */
+&{/firmware/android/fstab} {
+	/delete-node/ vendor;
+};
+
 /*End of this file, DO NOT ADD ANYTHING HERE*/
 
