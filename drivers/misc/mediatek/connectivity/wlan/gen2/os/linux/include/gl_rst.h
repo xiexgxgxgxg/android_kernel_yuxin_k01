@@ -88,7 +88,7 @@ typedef void (*PF_WMT_CB) (ENUM_WMTDRV_TYPE_T,	/* Source driver type */
 			DBGLOG(INIT, ERROR, "forbid core dump in mtk_wmtd %s line %d\n", __func__, __LINE__); \
 			break; \
 		} \
-		DBGLOG(INIT, ERROR, "Do core dump and chip reset in %s line %d\n", __func__, __LINE__); \
+		pr_warn("K01 WLAN reset in %s line %d\n", __func__, __LINE__); \
 		mtk_wcn_wmt_assert(WMTDRV_TYPE_WIFI, 0x40); \
 	} while (0)
 
