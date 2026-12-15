@@ -1977,6 +1977,21 @@ do { \
 static void Ext_Speaker_Amp_Change(bool enable)
 {
 
+	/* Match the stock K01 dual-enable sequence and PA settling times. */
+	if (!strcmp(CONFIG_ARCH_MTK_PROJECT, "k37mv1_64_yuxin")) {
+		AudDrv_GPIO_EXTAMP_Select(false);
+		AudDrv_GPIO_EXTAMP2_Select(false);
+		if (enable) {
+			usleep_range(1000, 20000);
+			AudDrv_GPIO_EXTAMP_Select(true);
+			AudDrv_GPIO_EXTAMP2_Select(true);
+			msleep(25);
+		} else {
+			udelay(500);
+		}
+		return;
+	}
+
 #if defined(CONFIG_RUNYEE_AWINIC_EXPA_EN)
 	#if defined(CONFIG_RUNYEE_AWINIC_EXPA_MODE1) 
 		int mode_num,i;    
