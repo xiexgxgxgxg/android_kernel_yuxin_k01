@@ -745,6 +745,8 @@
 
 /* add by jst for runyee debug begin */
 &audgpio {
+	/* The stock K01 pinctrl states drive GPIO4 for the external PA. */
+	extspkamp-gpio = <4 0>;
 	pinctrl-names = "default", "extamp-pullhigh", "extamp-pulllow";
 	pinctrl-0 = <&AUD_pins_default>;
   pinctrl-1 = <&AUD_pins_extamp_high>;
@@ -757,14 +759,14 @@
 	
 	AUD_pins_extamp_high: audexamphigh {
 		pins_cmd_dat {
-			pins = <PINMUX_GPIO94__FUNC_GPIO94>;  
+			pins = <PINMUX_GPIO4__FUNC_GPIO4>;
 			slew-rate = <1>;
 			output-high;
 		};
 	};
 	AUD_pins_extamp_low: audexamplow {
 		pins_cmd_dat {
-			pins = <PINMUX_GPIO94__FUNC_GPIO94>;
+			pins = <PINMUX_GPIO4__FUNC_GPIO4>;
 			slew-rate = <1>;
 			output-low;
 		};
