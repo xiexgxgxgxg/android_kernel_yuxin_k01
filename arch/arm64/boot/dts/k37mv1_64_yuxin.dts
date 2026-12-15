@@ -748,12 +748,15 @@
 	/* The stock K01 pinctrl states drive GPIO4 for the external PA. */
 	extspkamp-gpio = <4 0>;
 	pinctrl-names = "default", "extamp-pullhigh", "extamp-pulllow",
-			"audpmicclk-mode0", "audpmicclk-mode1";
+			"audpmicclk-mode0", "audpmicclk-mode1",
+			"extamp2-pullhigh", "extamp2-pulllow";
 	pinctrl-0 = <&AUD_pins_default>;
 	pinctrl-1 = <&AUD_pins_extamp_high>;
 	pinctrl-2 = <&AUD_pins_extamp_low>;
 	pinctrl-3 = <&AUD_pins_pmicclk_mode0>;
 	pinctrl-4 = <&AUD_pins_pmicclk_mode1>;
+	pinctrl-5 = <&AUD_pins_extamp2_high>;
+	pinctrl-6 = <&AUD_pins_extamp2_low>;
 	status = "okay";
 };
 &pio {
@@ -770,6 +773,22 @@
 		pins_cmd0_dat { pins = <PINMUX_GPIO143__FUNC_AUD_CLK_MOSI>; };
 		pins_cmd1_dat { pins = <PINMUX_GPIO144__FUNC_AUD_DAT_MISO>; };
 		pins_cmd2_dat { pins = <PINMUX_GPIO145__FUNC_AUD_DAT_MOSI>; };
+	};
+
+	AUD_pins_extamp2_high: audexam2phigh {
+		pins_cmd_dat {
+			pins = <PINMUX_GPIO72__FUNC_GPIO72>;
+			slew-rate = <1>;
+			output-high;
+		};
+	};
+
+	AUD_pins_extamp2_low: audexamp2low {
+		pins_cmd_dat {
+			pins = <PINMUX_GPIO72__FUNC_GPIO72>;
+			slew-rate = <1>;
+			output-low;
+		};
 	};
 
 	AUD_pins_extamp_high: audexamphigh {
