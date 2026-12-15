@@ -423,12 +423,17 @@ INT32 wmt_dev_rx_timeout(P_OSAL_EVENT pEvent)
 static const char *wmt_firmware_name(const char *path)
 {
 	static const char prefix[] = "/system/etc/firmware/";
+	static const char vendor[] = "/vendor/firmware/";
 
 	if (!strncmp(path, prefix, sizeof(prefix) - 1)) {
 		path += sizeof(prefix) - 1;
-		while (*path == '/')
-			path++;
+	} else if (!strncmp(path, vendor, sizeof(vendor) - 1)) {
+		path += sizeof(vendor) - 1;
+	} else {
+		return path;
 	}
+	while (*path == '/')
+		path++;
 	return path;
 }
 
