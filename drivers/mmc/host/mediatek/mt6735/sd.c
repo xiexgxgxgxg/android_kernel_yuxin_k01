@@ -7597,6 +7597,14 @@ static int msdc_ops_get_cd(struct mmc_host *mmc)
 	/* msdc_ungate_clock(host); */
 
 	if (!(mmc->caps & MMC_CAP_NONREMOVABLE)) {
+		/* The K01 tray contact pulses during both insertion and removal.
+		 * Keep CD interrupts and let the MMC core probe or check card
+		 * liveness after debounce. Never infer presence from the idle level.
+		 */
+		if (host->cd_pulse_only) {
+			host->card_inserted = !host->block_bad_card;
+			goto end;
+		}
 		level = __gpio_get_value(cd_gpio);
 		if (host->hw->cd_level)
 			host->card_inserted = (level == 0) ? 0 : 1;
@@ -8761,6 +8769,9 @@ int msdc_of_parse(struct mmc_host *mmc)
 
 	if (of_find_property(np, "bootable", &len))
 		host->hw->boot = 1;
+
+	host->cd_pulse_only = host->hw->host_function == MSDC_SD &&
+		of_property_read_bool(np, "mediatek,cd-pulse-only");
 
 	/*get cd_level*/
 	of_property_read_u8(np, "cd_level", (u8 *)&host->hw->cd_level);

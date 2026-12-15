@@ -1235,6 +1235,7 @@ struct msdc_host {
 	/* driver will get a EINT(Level sensitive) when boot up with card insert */
 	struct wakeup_source trans_lock;
 	bool block_bad_card;
+	bool cd_pulse_only;
 	struct delayed_work write_timeout;
 #ifdef SDIO_ERROR_BYPASS
 	int sdio_error;		/* sdio error can't recovery */
