@@ -25,6 +25,9 @@
 #define DMA_BAND_ROWS 32
 #define DMA_BANDS (HEIGHT / DMA_BAND_ROWS)
 static DEFINE_MUTEX(panel_lock);
+static bool fast_pixels = true;
+module_param(fast_pixels, bool, 0600);
+MODULE_PARM_DESC(fast_pixels, "Use one SPI clock tick per half cycle for pixel DMA only");
 static bool partial_refresh = true;
 module_param(partial_refresh, bool, 0600);
 static bool skip_clean_bands = true;
@@ -327,11 +330,21 @@ static int st7796s_spi_pixels(const unsigned char *data, unsigned int count)
 	int ret;
 
 	if (hw_spi) {
+		struct mt_chip_conf *conf = hw_spi->controller_data;
+
 		if (!count || count > WIDTH * HEIGHT * 2 || (count & 1023)) {
 			pr_warn_ratelimited("st7796s-spi: reject non-DMA-sized frame %u\n", count);
 			return -EINVAL;
 		}
+		/* The MT6735 controller reads these dividers for each message.
+		 * Keep the original command and reset timing under panel_lock. */
+		if (READ_ONCE(fast_pixels)) {
+			conf->high_time = 1;
+			conf->low_time = 1;
+		}
 		ret = panel_dma_write(data, tx_dma, count);
+		conf->high_time = 2;
+		conf->low_time = 2;
 		if (ret)
 			pr_warn_ratelimited("st7796s-spi: pixel DMA failed %d\n", ret);
 		return ret;
