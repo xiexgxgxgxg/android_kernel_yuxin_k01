@@ -68,6 +68,9 @@
 #include "disp_dts_gpio.h" /* set gpio via DTS */
 #endif
 #include "disp_helper.h"
+#ifdef CONFIG_MTK_YUXIN_SPI_COMPOSITION
+#include "../../lcm/st7796s_hvga_dsi_cmd/st7796s_spi.h"
+#endif
 
 #define ALIGN_TO(x, n)	(((x) + ((n) - 1)) & ~((n) - 1))
 
@@ -1559,10 +1562,26 @@ static int mtkfb_compat_ioctl(struct fb_info *info, unsigned int cmd, unsigned l
 
 static int mtkfb_pan_display_proxy(struct fb_var_screeninfo *var, struct fb_info *info)
 {
-#ifdef CONFIG_MTPROF_APPLAUNCH	/* eng enable, user disable */
-	pr_debug("AppLaunch " "mtkfb_pan_display_proxy.\n");
+	int ret = mtkfb_pan_display_impl(var, info);
+
+#ifdef CONFIG_MTK_YUXIN_SPI_COMPOSITION
+	const struct fb_var_screeninfo *v = &info->var;
+	unsigned long pitch = info->fix.line_length;
+	unsigned long size = info->screen_size ?: info->fix.smem_len;
+
+	/* The caller owns the posted page until this ioctl returns. Snapshot
+	 * its active pixels now, while fbdev still serializes page flips.
+	 * The SPI worker can then finish an older DMA and take the latest
+	 * complete frame without ever following a live yoffset. */
+	if (!ret && info->screen_base && v->xres == 240 && v->yres == 320 &&
+	    !v->xoffset && v->bits_per_pixel == 32 && pitch >= 240 * 4 &&
+	    v->green.offset == 8 && (v->red.offset == 0 || v->red.offset == 16) &&
+	    v->blue.offset == 16 - v->red.offset &&
+	    size / pitch >= 320 && v->yoffset <= size / pitch - 320)
+		st7796s_spi_submit_x8888(info->screen_base + v->yoffset * pitch,
+					  pitch, v->red.offset / 8);
 #endif
-	return mtkfb_pan_display_impl(var, info);
+	return ret;
 }
 
 static void mtkfb_blank_suspend(void);

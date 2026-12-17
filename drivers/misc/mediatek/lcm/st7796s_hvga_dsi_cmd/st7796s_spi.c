@@ -1,6 +1,4 @@
-/* Board-specific SPI fallback derived from the analyzed kernel's pinctrl names.
- * Deliberately slow diagnostic transport; no guessed SPI controller binding.
- */
+/* K01 SPI panel transport with a GPIO fallback for early bring-up. */
 #include <linux/kernel.h>
 #include <linux/init.h>
 #include <linux/fb.h>
@@ -61,7 +59,7 @@ static void st7796s_spi_submit(const void *frame, unsigned int pitch,
 				((p[red] & 0xf8) << 8) | ((p[1] & 0xfc) << 3) | (p[2 - red] >> 3);
 	}
 	if (!composed_valid)
-		pr_info("st7796s-spi: received first WDMA composition\n");
+		pr_info("st7796s-spi: received first composed frame\n");
 	now = ktime_get();
 	composed_gap_us = composed_valid ? ktime_to_us(ktime_sub(now, composed_ready)) : 0;
 	composed_convert_us = ktime_to_us(ktime_sub(now, start));
@@ -434,6 +432,7 @@ static void refresh(struct work_struct *work)
 	u32 pixel;
 	u16 rgb;
 	u32 source_checksum = 0;
+	unsigned int source_yoffset;
 	unsigned long offset, limit, started = jiffies, delay;
 	ktime_t start_time = ktime_get();
 	s64 dma_us = 0;
@@ -459,7 +458,8 @@ static void refresh(struct work_struct *work)
 			info->fix.line_length, limit);
 		goto unlock;
 	}
-	offset = (info->var.yoffset + HEIGHT - 1UL) * info->fix.line_length +
+	source_yoffset = READ_ONCE(info->var.yoffset);
+	offset = (source_yoffset + HEIGHT - 1UL) * info->fix.line_length +
 		 (info->var.xoffset + WIDTH) * bytes;
 	if (offset > limit) {
 		pr_warn_ratelimited("st7796s-spi: fb bounds %lu > %lu\n", offset, limit);
@@ -506,7 +506,7 @@ static void refresh(struct work_struct *work)
 	for (y = 0; y < HEIGHT; y++) {
 		bool row_dirty = false;
 		const unsigned char __iomem *line = info->screen_base +
-			(info->var.yoffset + y) * info->fix.line_length +
+			(source_yoffset + y) * info->fix.line_length +
 			info->var.xoffset * bytes;
 		for (x = 0; x < WIDTH; x++) {
 			if (composed) {
