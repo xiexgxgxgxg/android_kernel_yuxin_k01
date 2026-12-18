@@ -545,6 +545,30 @@ int mtk_cfg80211_change_station(struct wiphy *wiphy, struct net_device *ndev,
 
 	DBGLOG(TDLS, INFO, "%s: 0x%p 0x%x\n", __func__, params->supported_rates, params->sta_flags_set);
 
+	/* K01 firmware 0xa5b does not signal EVENT_ID_ADD_PKEY_DONE.
+	 * Honor the supplicant's controlled port state for the associated
+	 * AP only, after the pairwise key has been submitted successfully.
+	 */
+	prGlueInfo = (P_GLUE_INFO_T) wiphy_priv(wiphy);
+	if (prGlueInfo && ndev == prGlueInfo->prDevHandler &&
+	    prGlueInfo->prAdapter->rVerInfo.u2FwOwnVersion == 0x0a5b &&
+	    (params->sta_flags_mask & BIT(NL80211_STA_FLAG_AUTHORIZED))) {
+		P_ADAPTER_T adapter = prGlueInfo->prAdapter;
+		P_STA_RECORD_T sta = adapter->rWifiVar.arBssInfo[NETWORK_TYPE_AIS_INDEX].prStaRecOfAP;
+		BOOLEAN authorized = !!(params->sta_flags_set & BIT(NL80211_STA_FLAG_AUTHORIZED));
+
+		if (sta && sta->fgIsInUse && EQUAL_MAC_ADDR(sta->aucMacAddr, mac) &&
+		    secWpaEnabledInAis(adapter)) {
+			if (authorized && !adapter->rWifiVar.rAisSpecificBssInfo.fgTransmitKeyExist)
+				return -EAGAIN;
+			sta->fgIsTxKeyReady = authorized;
+			sta->fgIsTxAllowed = authorized && sta->fgIsValid;
+			if (sta->fgIsTxAllowed)
+				GLUE_SET_EVENT(prGlueInfo);
+			return 0;
+		}
+	}
+
 	if (!(params->sta_flags_set & BIT(NL80211_STA_FLAG_TDLS_PEER)))
 		return -EOPNOTSUPP;
 
